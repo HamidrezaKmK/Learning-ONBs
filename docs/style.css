@@ -205,3 +205,24 @@ footer { text-align: center; color: var(--silver); padding: 50px 0 40px; font-si
 footer .made { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: 600 14px var(--sans); }
 footer .emo { width: 20px; height: 20px; display: block; }
 footer .plus { color: var(--silver); }
+
+/* ---- page layout: one content column, full-width alternating section bands ---- */
+:root { --col: 960px; --band-alt: #f6f7f9; }
+main { max-width: none; padding: 0; }
+.hero { max-width: calc(var(--col) + 48px); padding-bottom: 48px; }
+.band { padding: 64px 0 72px; }
+.band.alt { background: var(--band-alt); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.wrap { max-width: var(--col); margin: 0 auto; padding: 0 24px; box-sizing: content-box; }
+.band.sec, .band.bib { max-width: none; margin: 0; }
+.band .sec-h { margin: 0 0 12px; }
+h2#method { margin-top: 0; }
+.sec-intro { max-width: none; margin: 0 auto 22px; }
+.player { margin: 0 0 8px; }
+.discussion { max-width: none; margin: 34px 0 0; font-size: 17.5px; }
+.exp > p { max-width: none; }
+.bib pre { background: #fff; border: 1px solid var(--line); }
+footer { padding: 40px 0 44px; }
+@media (max-width: 760px) {
+  .band { padding: 44px 0 52px; }
+  .hero { padding-bottom: 32px; }
+}
