@@ -187,28 +187,45 @@
   /* ---------------- 1-D functional PCA ---------------- */
   function fpca1d(root, d) {
     const row = h('div', 'panel-row', root);
-    // reconstruction of one signal
-    const pr = panel(row, 'Reconstructing one signal', 'Dashed: the true signal. Keep every basis function up to the chosen maximum frequency.');
+    // reconstruction of one signal, chosen from a family of 10 (computed from the 1d_fpca checkpoint)
+    const pr = panel(row, 'Reconstructing a signal', 'Pick a signal (dashed) and the number of basis functions K; least-squares reconstruction with the first K functions.');
+    const pick = h('div', 'sig-pick', pr);
     const rctl = h('div', '', pr);
     const rwrap = h('div', '', pr);
-    let cut = '16';
+    let cur = 0, K = '16', fam = null;
     function recon() {
       rwrap.innerHTML = '';
-      const R = d.recon;
+      const sg = fam.signals[cur], X = fam.x, P = a => X.map((x, i) => [x, a[i]]);
       lineChart(rwrap, {
         x: { type: 'lin', domain: [0, 1], label: 'x', ticks: [0, 0.25, 0.5, 0.75, 1], name: 'x =' },
-        y: { type: 'lin', domain: [-1.6, 2.1], ticks: [-1, 0, 1, 2], label: 'f(x)' },
+        y: { type: 'lin', domain: [-2.2, 2.2], ticks: [-2, -1, 0, 1, 2], label: 'f(x)' },
         series: [
-          { id: 'truth', name: 'True signal', color: COL.truth, pts: R.truth, dash: '4 4', width: 1.6 },
-          { id: 'ours', name: 'Learned (ours)', color: COL.ours, pts: R.ours[cut], width: 2.2 },
-          { id: 'fourier', name: 'Fourier', color: COL.fourier, pts: R.fourier[cut], width: 2.2 },
-          { id: 'pca', name: 'Grid PCA', color: COL.pca, pts: R.pca[cut], width: 1.8, dots: R.pca[cut] },
+          { id: 'truth', name: 'True signal', color: COL.truth, pts: P(sg.truth), dash: '4 4', width: 1.6 },
+          { id: 'ours', name: 'Learned (ours)', color: COL.ours, pts: P(sg.recon.ours[K]), width: 2.2 },
+          { id: 'fourier', name: 'Fourier', color: COL.fourier, pts: P(sg.recon.fourier[K]), width: 2.2 },
+          { id: 'pca', name: 'Grid PCA', color: COL.pca, pts: P(sg.recon.pca[K]), width: 1.8 },
         ],
         snapX: [], height: 300, xFmt: v => v.toFixed(3), yFmt: v => v.toFixed(2),
+        note: 'Mean squared error: ours ' + fmtNum(sg.mse.ours[K]) + ', Fourier ' + fmtNum(sg.mse.fourier[K]) + ', grid PCA ' + fmtNum(sg.mse.pca[K]) + '.',
       });
+      [...pick.children].forEach((b, i) => b.classList.toggle('on', i === cur));
     }
-    segmented(rctl, 'Max frequency', d.recon.cutoffs.map(c => ({ value: String(c), label: String(c) })), cut, v => { cut = v; recon(); });
-    recon();
+    get('fpca1d_signals').then(F => {
+      fam = F;
+      const NSs = 'http://www.w3.org/2000/svg';
+      F.signals.forEach((sg, i) => {
+        const b = h('button', 'sig-b', pick); b.type = 'button';
+        b.setAttribute('aria-label', 'Signal ' + (i + 1) + ' (frequency ' + sg.k + ')');
+        const sv = document.createElementNS(NSs, 'svg'); sv.setAttribute('viewBox', '0 0 100 50');
+        const pl = document.createElementNS(NSs, 'polyline');
+        pl.setAttribute('points', F.x.map((x, j) => (4 + 92 * x).toFixed(1) + ',' + (25 - 10 * sg.truth[j]).toFixed(1)).join(' '));
+        pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', 'currentColor'); pl.setAttribute('stroke-width', '2'); pl.setAttribute('stroke-linejoin', 'round');
+        sv.appendChild(pl); b.appendChild(sv);
+        b.addEventListener('click', () => { cur = i; recon(); });
+      });
+      segmented(rctl, 'Basis functions K', F.K.map(k => ({ value: String(k), label: String(k) })), K, v => { K = v; recon(); });
+      recon();
+    });
     // error curve
     const pe = panel(row, 'Reconstruction error vs. number of basis functions', 'Mean squared error over the distribution, log–log. Grid PCA stalls at its Nyquist limit.');
     const E = d.error;
@@ -222,40 +239,6 @@
       ],
       height: 300, xFmt: v => String(v), yFmt: v => fmtNum(v),
     });
-    // data + bases
-    const row2 = h('div', 'panel-row', root);
-    const ps = panel(row2, 'The data', 'Random sines with a jump at x = 0.5 (random sign and frequency). Darker curves are more frequent.');
-    const maxc = Math.max(...d.samples.map(s => s.count));
-    lineChart(h('div', '', ps), {
-      x: { type: 'lin', domain: [0, 1], label: 'x', ticks: [0, 0.25, 0.5, 0.75, 1] },
-      y: { type: 'lin', domain: [-2.1, 2.1], ticks: [-2, -1, 0, 1, 2], label: 'f(x)' },
-      series: d.samples.map((s, i) => ({ id: 's' + i, name: '', noLegend: true, color: '#5d646b', opacity: 0.18 + 0.72 * s.count / maxc, width: 1.5, pts: s.pts })),
-      tooltip: false, height: 260,
-    });
-    const pb = panel(row2, 'The first 8 basis functions', 'Fourier (top), learned (middle) and grid PCA (bottom). The learned functions put a jump at x = 0.5.');
-    const sp = h('div', 'sparks', pb);
-    const NSs = 'http://www.w3.org/2000/svg';
-    [['fourier', 'Fourier', COL.fourier, ''], ['ours', 'Learned', COL.ours, 'ours'], ['pca', 'Grid PCA', COL.pca, '']].forEach(([m, name, col, cls]) => {
-      h('div', 'rl ' + cls, sp, name);
-      d.bases[m].forEach((pts, k) => {
-        const s = document.createElementNS(NSs, 'svg');
-        s.setAttribute('viewBox', '0 0 100 70');
-        s.setAttribute('role', 'img'); s.setAttribute('aria-label', name + ' basis function ' + (k + 1));
-        const mid = document.createElementNS(NSs, 'line');
-        Object.entries({ x1: 50, x2: 50, y1: 4, y2: 66, stroke: '#dfe3e7', 'stroke-dasharray': '2 2' }).forEach(([a, v]) => mid.setAttribute(a, v));
-        s.appendChild(mid);
-        const p = document.createElementNS(NSs, 'path');
-        let dd = '', pen = false;
-        pts.forEach(q => { if (!q || q[1] === null) { pen = false; return; } dd += (pen ? 'L' : 'M') + (4 + q[0] * 92).toFixed(1) + ',' + (35 - q[1] * 28).toFixed(1); pen = true; });
-        Object.entries({ d: dd, fill: 'none', stroke: col, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }).forEach(([a, v]) => p.setAttribute(a, v));
-        s.appendChild(p);
-        if (m === 'pca') pts.forEach(q => { const c = document.createElementNS(NSs, 'circle'); c.setAttribute('cx', (4 + q[0] * 92).toFixed(1)); c.setAttribute('cy', (35 - q[1] * 28).toFixed(1)); c.setAttribute('r', 1.8); c.setAttribute('fill', col); s.appendChild(c); });
-        sp.appendChild(s);
-      });
-    });
-    const cl = h('div', 'sparks', pb);
-    h('div', '', cl);
-    for (let k = 1; k <= 8; k++) h('div', 'cl', cl, String(k));
   }
 
   const BUILD = { ntk, koopman, fpca2d, fpca1d };
