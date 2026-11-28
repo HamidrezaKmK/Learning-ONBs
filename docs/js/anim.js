@@ -362,6 +362,11 @@
     S.fr = el('g', {}, svg);
     S.stBefore = Stack(S.fr); S.stAfter = Stack(S.fr);
     S.frArrow = arrow(S.fr, C.silver, 2);
+    // time axis under the two frames: ticks at t and t + dt, and a marker that moves with the frame at t + dt
+    S.tAxis = arrow(S.fr, C.silver, 1.6);
+    S.tAxis.set(96, 598, 742, 598, 1);
+    [177, 537].forEach(x => el('line', { x1: x, x2: x, y1: 591, y2: 605, stroke: C.silver, 'stroke-width': 1.6 }, S.fr));
+    S.tMark = el('circle', { r: 7, fill: C.violet, stroke: '#fff', 'stroke-width': 2.5, cy: 598 }, S.fr);
     S.gram = el('g', {}, svg);
     S.gcells = [];
     const G0 = [830, 205], GC = 64;
@@ -408,6 +413,9 @@
     L.frA = label('frame at $t$', { size: 17, color: C.slate });
     L.frB = label('frame at $t+\\Delta t$', { size: 17, color: C.violet });
     L.frOp = label('one operator for every $e_k$', { size: 15, color: C.muted });
+    L.tA = label('$t$', { size: 17, color: C.slate });
+    L.tB = label('$t+\\Delta t$', { size: 17, color: C.violet });
+    L.tAx = label('time', { size: 14, color: C.muted, anchor: 'l' });
     L.gT = label('Gram matrix $\\langle e_i^{t},e_j^{t}\\rangle$, computed live', { size: 17, color: C.muted });
     L.gB = label('$\\langle Ce_i,\\,Ce_j\\rangle=\\langle e_i,\\,C^{*}C\\,e_j\\rangle=\\delta_{ij}$', { size: 19 });
     L.th0 = label('$\\theta^{(0)}$', { size: 18, color: C.muted, anchor: 'r' });
@@ -574,9 +582,13 @@
     const wv = st === 4 ? seg(u, 0.38, 0.85) : 1;
     const fAfter = E0.map(e => rot(A0, B0, e, DT * wv));
     S.stBefore.update({ x: 110, y: 430, s: 1.6, funcs: E0, col: C.slate, op: 1 });
-    S.stAfter.update({ x: 470, y: 430, s: 1.6, funcs: fAfter, col: mixHex(C.slate, C.violet, wv), op: 1 });
-    S.frArrow.set(350, 350, 455, 350, 1);
-    put('frA', 220, 548, frOp); put('frB', 580, 548, frOp); put('frOp', 403, 322, frOp);
+    // the frame at t + dt moves forward in time (left to right) while it turns
+    const xA = lerp(110, 470, wv);
+    S.stAfter.update({ x: xA, y: 430, s: 1.6, funcs: fAfter, col: mixHex(C.slate, C.violet, wv), op: 1 });
+    S.frArrow.set(350, 350, xA - 15, 350, xA > 380 ? 1 : 0);
+    S.tMark.setAttribute('cx', fmt(xA + 67));
+    put('frA', 220, 548, frOp); put('frB', xA + 110, 548, frOp * seg(wv, 0.15, 0.4)); put('frOp', 403, 322, frOp * seg(wv, 0.6, 0.9));
+    put('tA', 177, 626, frOp); put('tB', 537, 626, frOp); put('tAx', 750, 598, frOp);
     S.gram.setAttribute('opacity', frOp);
     if (frOp > 0.01) for (const c of S.gcells) {
       const v = dot(fAfter[c.i], fAfter[c.j]), s = Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2);
