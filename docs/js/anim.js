@@ -231,17 +231,21 @@
       }
     };
   }
+  const QI = Array.from({ length: 12 }, (_, q) => Math.round((q + 0.5) / 12 * (NG - 1)));   // quadrature indices
   function Card(parent) {
     const g = el('g', {}, parent);
     const r = el('rect', { rx: 6, fill: '#ffffff', 'stroke-width': 1.3 }, g);
     const ghost = el('polyline', { fill: 'none', stroke: '#9aa3ab', 'stroke-width': 1.6, 'stroke-dasharray': '4 4' }, g);
     const p = el('polyline', { fill: 'none', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }, g);
+    const qd = QI.map(() => el('circle', { r: 2.6 }, g));    // the quadrature points x_1..x_N, as on the alpha/beta rows
     return {
       g, update({ x, y, w, h, f, ghostF = null, col, op = 1, sw = 1.3, ghostOp = 1 }) {
         if (op < 0.01) { g.setAttribute('opacity', 0); return; }
         set(g, { opacity: op });
         set(r, { x: fmt(x), y: fmt(y), width: fmt(w), height: fmt(h), stroke: col, 'stroke-width': sw });
-        set(p, { stroke: col, points: ptsStr(curvePts(evalF(f), x + 8, x + w - 8, y + h / 2, h * 0.17)) });
+        const vals = evalF(f);
+        set(p, { stroke: col, points: ptsStr(curvePts(vals, x + 8, x + w - 8, y + h / 2, h * 0.17)) });
+        QI.forEach((i, q) => set(qd[q], { cx: fmt(x + 8 + (w - 16) * i / (NG - 1)), cy: fmt(y + h / 2 - h * 0.17 * vals[i]), fill: col }));
         if (ghostF) set(ghost, { opacity: ghostOp, points: ptsStr(curvePts(evalF(ghostF), x + 8, x + w - 8, y + h / 2, h * 0.17)) });
         else ghost.setAttribute('opacity', 0);
       }
@@ -426,11 +430,17 @@
   }
 
   // ---------- timeline ----------
+  // scenes the drawing code is written in (render() works on these)
+  const SCENES = [
+    { id: 'space', dur: 7 }, { id: 'path', dur: 6 }, { id: 'zoom', dur: 6 }, { id: 'steps', dur: 11 },
+    { id: 'frame', dur: 7 }, { id: 'ride', dur: 7 }, { id: 'train', dur: 10 },
+  ];
+  const SCUM = [0]; SCENES.forEach(s => SCUM.push(SCUM[SCUM.length - 1] + s.dur));
+  // keyframes the player stops at: the zoom and the turning functions play as one keyframe
   const STAGES = [
     { id: 'space', title: 'The space of bases', dur: 7 },
     { id: 'path', title: 'A path of rotations', dur: 6 },
-    { id: 'zoom', title: 'One small step', dur: 6 },
-    { id: 'steps', title: 'Every function turns', dur: 11 },
+    { id: 'step', title: 'One small step', dur: 17 },
     { id: 'frame', title: 'The whole frame', dur: 7 },
     { id: 'ride', title: 'Integrating the path', dur: 7 },
     { id: 'train', title: 'Learning the path', dur: 10 },
@@ -444,6 +454,10 @@
   function stageAt(T) {
     for (let s = 0; s < STAGES.length; s++) if (T <= CUM[s + 1] + 1e-9) return [s, clamp((T - CUM[s]) / STAGES[s].dur, 0, 1)];
     return [STAGES.length - 1, 1];
+  }
+  function sceneAt(T) {
+    for (let s = 0; s < SCENES.length; s++) if (T <= SCUM[s + 1] + 1e-9) return [s, clamp((T - SCUM[s]) / SCENES[s].dur, 0, 1)];
+    return [SCENES.length - 1, 1];
   }
   function partial(P, f) { const n = Math.max(2, Math.round(f * (P.length - 1)) + 1); return P.slice(0, n); }
   function trainPath(lam) { return spherePath(REL0.map((p, i) => [lerp(p[0], REL[i][0], lam), lerp(p[1], REL[i][1], lam)])); }
@@ -459,7 +473,7 @@
 
   function render(T) {
     if (!built) return;
-    const [st, u] = stageAt(T);
+    const [st, u] = sceneAt(T);
     const L = S.L;
     const show = {};   // label -> [x, y, op]
     const put = (k, x, y, op) => { if (op > 0.005) show[k] = [x, y, op]; };

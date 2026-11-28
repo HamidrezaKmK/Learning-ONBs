@@ -1,7 +1,7 @@
 /* Bases4Spaces project page: wires the player to the chapter list and the per-keyframe discussion. */
 (function () {
   'use strict';
-  const FILES = ['01-space', '02-path', '03-step', '04-cayley', '05-frame', '06-integrate', '07-train'];
+  const FILES = ['01-space', '02-path', '03-step', '05-frame', '06-integrate', '07-train'];
   const docs = {};
 
   // Markdown with LaTeX: math is cut out before Markdown runs, then typeset with KaTeX

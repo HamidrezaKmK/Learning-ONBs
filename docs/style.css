@@ -41,7 +41,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
 #play[data-state=pause] .p, #play[data-state=replay] .p { display: none; }
 #play[data-state=pause] .z { display: inline; }
 #play[data-state=replay] .r { display: inline; }
-.chapters { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-left: 8px; }
+.chapters { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-left: 8px; }
 .chap { border: 0; background: none; padding: 4px 2px 0; text-align: left; cursor: pointer; color: var(--muted); font: 600 13px/1.25 var(--sans); }
 .chap .n { margin-right: 5px; color: var(--silver); }
 .chap .bar { display: block; height: 3px; margin-top: 7px; background: var(--line); border-radius: 2px; overflow: hidden; }
@@ -151,7 +151,7 @@ h2#method { margin-top: 72px; }
 footer { text-align: center; color: var(--silver); padding: 50px 0 40px; font-size: 14px; }
 
 @media (max-width: 760px) {
-  .chapters { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .chapters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .chap .t { display: none; }
   .discussion { font-size: 17px; }
 }
