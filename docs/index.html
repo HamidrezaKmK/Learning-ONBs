@@ -145,8 +145,8 @@
     <div class="exp">
       <h3 class="sub-h"><span class="tag">Dynamics</span> An energy-preserving Koopman operator for a fluid</h3>
       <p>For volume-preserving flows the Koopman operator $f\mapsto f\circ\Psi$ is orthogonal, so it matches our parameterization. We fit
-        $Q_\theta$ to one time step of a Taylor–Green vortex and roll it out. The rollout is noisier than the Runge–Kutta transports, but
-        it <b>conserves $L^2$ energy exactly</b>, while RK1, RK2 and RK4 drift (RK2 gains 28% and RK4 loses 6% by $t=4$).</p>
+        $Q_\theta$ to one time step ($0.5$ s) of a Taylor–Green vortex and roll it out. The rollout follows the large-scale structure of the exact flow, with some high-frequency noise, and
+        <b>conserves $L^2$ energy exactly</b>, while Runge–Kutta transport with the same step drifts (RK2 gains 28% and RK4 loses 6% by $t=4$).</p>
       <div class="fig-native" data-fig="koopman"></div>
     </div>
 

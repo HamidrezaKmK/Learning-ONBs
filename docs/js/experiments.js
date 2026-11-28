@@ -69,15 +69,15 @@
   function koopman(root, d) {
     const T = 'figures/koopman/';
     const row = h('div', 'panel-row wide', root);
-    const left = panel(row, 'Rollout of a Taylor–Green vortex', 'Apply one learned step repeatedly (top), or transport with Runge–Kutta. ‖f‖ is the L² energy.');
+    const left = panel(row, 'Rollout of a Taylor–Green vortex', 'Top: one learned step applied repeatedly. Bottom: the exact flow (RK4 with a time step of 0.0005 s). ‖f‖ is the L² energy.');
     const grid = h('div', 'tiles koop', left);
     grid.style.gridTemplateColumns = '40px repeat(5, minmax(0, 1fr))';
     h('div', '', grid);
     const cells = {};
     d.snap_t.forEach(t => { cells['h' + t] = h('div', 'cl', grid, 't = ' + t + ' s'); });
-    [['ours', 'Ours', 'ours'], ['rk2', 'RK2', ''], ['rk4', 'RK4', '']].forEach(([m, name, cls]) => {
+    [['ours', 'Ours', 'ours'], ['truth', 'Ground truth', '']].forEach(([m, name, cls]) => {
       h('div', 'rl ' + cls, grid, name);
-      d.snap_t.forEach(t => { cells[m + t] = tile(grid, T + m + '_t' + t + '.webp', { badge2: '‖f‖ ' + d.snap_norms[m][t], alt: name + ' at t = ' + t + ' s' }); });
+      d.snap_t.forEach(t => { cells[m + t] = tile(grid, T + m + '_t' + t + '.webp', { badge2: m === 'ours' ? '‖f‖ ' + d.snap_norms[m][t] : undefined, alt: name + ' at t = ' + t + ' s' }); });
     });
     const right = panel(row, 'L² energy over time', 'The true flow is volume-preserving, so the energy should stay at 1.');
     const E = d.energy;
@@ -125,31 +125,43 @@
         for (let k = 1; k <= 12; k++) tile(bgrid, T + ds + '_' + m + '_' + k + '.webp', { alt: NAMES[ds] + ' ' + name + ' basis function ' + k });
       });
     }
-    // reconstructions (MNIST INRs) + captured energy
+    // reconstructions (per dataset) + captured energy
     const row = h('div', 'panel-row', root);
-    const pr = panel(row, 'Reconstructions (MNIST INRs)', 'Keep the first N basis functions. Numbers are PSNR in dB (higher is better).');
-    const RN = d.recon.N;
-    let ni = 1;
-    const sl = slider(pr, 'Basis functions', RN, ni, v => 'N = ' + v, i => { ni = i; recon(); });
+    const RC = {
+      mnist: { data: d.recon, dir: T, title: 'Reconstructions (MNIST INRs)', what: 'digit', start: 1 },
+      celeba: { data: d.recon_celeba, dir: T + 'celeba/', title: 'Reconstructions (CelebA)', what: 'face', start: 2 },
+    };
+    const pr = panel(row, '', 'Keep the first N basis functions. Numbers are PSNR in dB (higher is better).');
+    const prTitle = pr.querySelector('.panel-t');
+    const sw = h('div', '', pr);
     const rgrid = h('div', 'tiles', pr);
     rgrid.style.gridTemplateColumns = '64px repeat(4, minmax(0, 1fr))';
+    let RN = [], ni = 0, sl = null;
+    function reconSetup() {
+      const rc = RC[ds];
+      prTitle.textContent = rc.title;
+      RN = rc.data.N; ni = Math.min(rc.start, RN.length - 1);
+      sw.innerHTML = '';
+      sl = slider(sw, 'Basis functions', RN, ni, v => 'N = ' + v, i => { ni = i; recon(); });
+      recon();
+    }
     function recon() {
-      const N = RN[ni];
+      const rc = RC[ds], R = rc.data, N = RN[ni];
       rgrid.innerHTML = '';
       [['fourier', 'Fourier', ''], ['ours', 'Ours', 'ours']].forEach(([m, name, cls]) => {
         h('div', 'rl ' + cls, rgrid, name);
         for (let j = 1; j <= 4; j++) {
-          const p = d.recon.psnr[m][N][j - 1], other = d.recon.psnr[m === 'ours' ? 'fourier' : 'ours'][N][j - 1];
-          tile(rgrid, T + 'recon_' + m + '_' + N + '_' + j + '.webp', { badge: p.toFixed(1) + ' dB' + (p > other ? ' ▲' : ''), alt: name + ' reconstruction with ' + N + ' functions' });
+          const p = R.psnr[m][N][j - 1], other = R.psnr[m === 'ours' ? 'fourier' : 'ours'][N][j - 1];
+          tile(rgrid, rc.dir + 'recon_' + m + '_' + N + '_' + j + '.webp', { badge: p.toFixed(1) + ' dB' + (p > other ? ' ▲' : ''), alt: name + ' reconstruction with ' + N + ' functions' });
         }
       });
       h('div', 'rl', rgrid, 'Original');
-      for (let j = 1; j <= 4; j++) tile(rgrid, T + 'original_' + j + '.webp', { alt: 'original digit' });
-      if (chart && ds === 'mnist') chart.setCursor(N);
+      for (let j = 1; j <= 4; j++) tile(rgrid, rc.dir + 'original_' + j + '.webp', { alt: 'original ' + rc.what });
+      if (chart) chart.setCursor(RN[ni] <= chartMax ? RN[ni] : null);
     }
     const pe = panel(row, 'Cumulative captured energy', 'Fraction of the data’s energy explained by the first N functions; mean ± one std over the dataset.');
     const cwrap = h('div', '', pe);
-    let chart = null;
+    let chart = null, chartMax = 0;
     function energy() {
       cwrap.innerHTML = '';
       const E = d.energy[ds];
@@ -157,18 +169,19 @@
       const mk = (m, name, color) => ({ id: m, name, color, width: 2.4,
         pts: N.map((n, i) => [n, E[m].mean[i]]), band: N.map((n, i) => [n, E[m].lo[i], E[m].hi[i]]) });
       const snap = [...new Set(N)].filter(n => n >= 1);
+      chartMax = Math.max(...N);
       chart = lineChart(cwrap, {
         x: { type: 'log', domain: [1, Math.max(...N)], label: 'number of basis functions N', name: 'N =' },
         y: { type: 'lin', domain: [0, 1], label: 'captured energy', ticks: [0, 0.25, 0.5, 0.75, 1], fmt: v => (v * 100) + '%' },
         series: [mk('ours', 'Learned (ours)', COL.ours), mk('fourier', 'Fourier', COL.fourier)],
         snapX: snap, height: 320, xFmt: v => String(v), yFmt: v => (v * 100).toFixed(1) + '%',
-        onHover: x => { if (ds === 'mnist' && x !== null && RN.includes(x)) { ni = RN.indexOf(x); sl.set(ni); recon(); } },
-        sticky: () => (ds === 'mnist' ? RN[ni] : null),
+        onHover: x => { if (x !== null && RN.includes(x)) { ni = RN.indexOf(x); sl.set(ni); recon(); } },
+        sticky: () => (RN[ni] <= chartMax ? RN[ni] : null),
       });
-      if (ds === 'mnist') chart.setCursor(RN[ni]);
+      if (RN.length && RN[ni] <= chartMax) chart.setCursor(RN[ni]);
     }
-    segmented(ctl, 'Dataset', [{ value: 'mnist', label: 'MNIST (SIREN INRs)' }, { value: 'celeba', label: 'CelebA' }], ds, v => { ds = v; bases(); energy(); });
-    bases(); energy(); recon();
+    segmented(ctl, 'Dataset', [{ value: 'mnist', label: 'MNIST (SIREN INRs)' }, { value: 'celeba', label: 'CelebA' }], ds, v => { ds = v; bases(); energy(); reconSetup(); });
+    bases(); energy(); reconSetup();
   }
 
   /* ---------------- 1-D functional PCA ---------------- */
