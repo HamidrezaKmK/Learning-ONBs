@@ -48,4 +48,4 @@ Write $K=UJU^*$ with $U c=c_1\alpha+c_2\beta$, $U^*f=(\langle\alpha,f\rangle,\la
 
 $$\mathrm{Cay}(\Delta t\,K)=I+2h\,U\,(I_2-hJG)^{-1}J\,U^* .$$
 
-Applied to one function, a step is two inner products, a $2\times2$ solve and a sum of two functions: $O(N)$ work. When $\alpha,\beta$ are orthonormal, the Cayley step turns the plane by $2\arctan(\Delta t/2)=\Delta t-\Delta t^3/12+\dots$ instead of $\Delta t$; it is orthogonal either way. The code generalizes this to generators of higher finite rank, with a small dense solve.
+Applied to one function, a step is two inner products, a $2\times2$ solve and a sum of two functions: $O(N)$ work.
