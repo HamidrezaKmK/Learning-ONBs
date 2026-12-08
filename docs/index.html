@@ -44,14 +44,12 @@
     <h2 class="sec-h">Summary</h2>
     <div class="tldr-grid">
       <div class="tldr-text">
-        <p class="lead"><b class="tldr-tag">TL;DR</b> Orthonormal bases such as Fourier series or wavelets are fixed: they do not adapt to the data or the problem.
-          We parameterize an <em>infinite, continuous and exactly orthonormal</em> basis with a neural network, as the
-          endpoint of a learned path of rotations that starts at a reference basis such as Fourier, and optimize it by gradient descent
-          for the task at hand.</p>
-        <p class="tldr-note">Every point of the sphere $\mathrm{SO}(\infty)$ is a whole orthonormal basis. Starting from the same 2-D Fourier basis,
+        <p class="lead"><b class="tldr-tag">TL;DR</b> Driven by Fourier series for representing function spaces, we ask:
+          <em>can we parameterize an infinite sequence of neural fields that are orthonormal by construction?</em>
+          This paper answers that yes, indeed.</p>
+        <p class="tldr-note">Every point of the sphere $\mathrm{SO}(\infty)$ is a whole orthonormal basis. Starting from a Fourier basis,
           three parameter settings $\theta_1,\theta_3,\theta_2$ of one architecture trace three paths: to the principal functions of 1-D signals,
-          of MNIST digits, and the eigenfaces of CelebA. The animation is computed from our trained checkpoints: every card is a real basis function,
-          shown step by step along the learned path from the Fourier basis to the learned one.</p>
+          of MNIST digits, and the eigenfaces of CelebA.</p>
       </div>
       <div class="apps-wrap">
         <figure class="apps" aria-label="Animation on the sphere SO(infinity): starting from a Fourier basis, the learned paths theta_1, theta_3 and theta_2 turn it into the principal functions of 1-D signals, the principal functions of MNIST and the eigenfaces of CelebA">
@@ -73,18 +71,6 @@
       </div>
     </div>
 
-    <h3 class="sub-h">Why learn a basis?</h3>
-    <div class="cards">
-      <div class="card"><h4>Fixed bases do not adapt</h4>
-        <p>Fourier or wavelets are the same for every problem. On real data the energy spreads over many coefficients, and at
-          discontinuities Fourier rings (the Gibbs phenomenon), so truncation is wasteful.</p></div>
-      <div class="card"><h4>Grid methods inherit the grid</h4>
-        <p>Classical PCA and eigensolvers discretize the problem first. The result is a finite set of vectors on that grid, limited
-          by its resolution (the Nyquist limit), and has to be interpolated to be used anywhere else.</p></div>
-      <div class="card"><h4>Neural eigensolvers stay finite</h4>
-        <p>Existing neural approaches learn continuous functions but usually only a handful of them, and need explicit orthogonalization
-          or penalties to keep them orthonormal.</p></div>
-    </div>
     <div class="answer">
       <p><b>Our approach.</b> Every orthonormal basis is a rotation $Q$ of a reference one, and every rotation is the end of a path
         $\tfrac{d}{dt}Q=K_\theta(t)\,Q$ driven by a skew-adjoint generator. We model $K_\theta$ with a neural network of finite rank and
