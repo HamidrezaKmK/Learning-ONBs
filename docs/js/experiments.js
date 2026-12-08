@@ -105,10 +105,10 @@
     draw();
   }
 
-  /* ---------------- 2-D PCA: MNIST INRs and CelebA ---------------- */
+  /* ---------------- 2-D PCA: MNIST and CelebA ---------------- */
   function fpca2d(root, d) {
     const T = 'figures/fpca2d/';
-    const NAMES = { mnist: 'MNIST INRs', celeba: 'CelebA' };
+    const NAMES = { mnist: 'MNIST', celeba: 'CelebA' };
     let ds = 'mnist';
     const ctl = h('div', '', root);
     // bases
@@ -128,7 +128,7 @@
     // reconstructions (per dataset) + captured energy
     const row = h('div', 'panel-row', root);
     const RC = {
-      mnist: { data: d.recon, dir: T, title: 'Reconstructions (MNIST INRs)', what: 'digit', start: 1 },
+      mnist: { data: d.recon, dir: T, title: 'Reconstructions (MNIST)', what: 'digit', start: 1 },
       celeba: { data: d.recon_celeba, dir: T + 'celeba/', title: 'Reconstructions (CelebA)', what: 'face', start: 2 },
     };
     const pr = panel(row, '', 'Keep the first N basis functions. Numbers are PSNR in dB (higher is better).');
@@ -180,7 +180,7 @@
       });
       if (RN.length && RN[ni] <= chartMax) chart.setCursor(RN[ni]);
     }
-    segmented(ctl, 'Dataset', [{ value: 'mnist', label: 'MNIST (SIREN INRs)' }, { value: 'celeba', label: 'CelebA' }], ds, v => { ds = v; bases(); energy(); reconSetup(); });
+    segmented(ctl, 'Dataset', [{ value: 'mnist', label: 'MNIST' }, { value: 'celeba', label: 'CelebA' }], ds, v => { ds = v; bases(); energy(); reconSetup(); });
     bases(); energy(); reconSetup();
   }
 
