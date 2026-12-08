@@ -17,5 +17,3 @@ Each coefficient $p_k-p_{k+1}$ is positive, and each inner sum is at most the su
 Expectations are estimated on minibatches and inner products by quadrature. Gradients flow back through every Cayley step, as in a discretized Neural ODE:
 
 $$\theta\leftarrow\theta-\eta\,\nabla_\theta\mathcal{L}(\theta).$$
-
-> In the animation the grey paths are earlier iterates and the loss curve is schematic.
